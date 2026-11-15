@@ -1,6 +1,6 @@
 plugins { kotlin("jvm") version "2.0.21"; application }
 group = "dev.kn.robot"
-version = "1.0.5"
+version = "1.0.6"
 repositories { mavenCentral() }
 dependencies {
     implementation("net.dv8tion:JDA:5.6.1") { exclude(module = "opus-java") }
@@ -19,4 +19,5 @@ tasks.jar {
     exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "module-info.class")
     from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
 }
+
 

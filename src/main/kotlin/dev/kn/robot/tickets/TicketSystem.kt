@@ -111,7 +111,9 @@ class TicketSystem(private val plugin: RobotContext) : ListenerAdapter() {
                         val updated=p.copy(title=text(e,"titulo")?:p.title,description=text(e,"descricao")?.replace("\\n","\n")?:p.description,
                             color=text(e,"cor")?.let(TicketRules::color)?:p.color,button=text(e,"botao")?:p.button,footer=text(e,"rodape")?:p.footer,
                             image=text(e,"imagem")?.let(TicketRules::url)?:p.image,thumbnail=text(e,"miniatura")?.let(TicketRules::url)?:p.thumbnail,
-                            shopUrl=text(e,"loja")?.let(TicketRules::url)?:p.shopUrl, shopLabel=text(e,"botao-loja")?:p.shopLabel)
+                            shopUrl=text(e,"loja")?.let(TicketRules::url)?:p.shopUrl, shopLabel=text(e,"botao-loja")?:p.shopLabel,
+                            openEmoji=text(e,"emoji-ticket")?.let(CategoryEmoji::normalize)?:p.openEmoji,
+                            shopEmoji=text(e,"emoji-loja")?.let(CategoryEmoji::normalize)?:p.shopEmoji)
                         storage.savePanel(updated); reload(); refreshPanel(panel(p.id)); reply(hook,"Visual salvo. O painel publicado foi atualizado.")
                     }
                     "configurar" -> {
@@ -183,8 +185,12 @@ class TicketSystem(private val plugin: RobotContext) : ListenerAdapter() {
         EmbedBuilder().setTitle(p.title).setDescription(p.description).setColor(p.color).setFooter(p.footer.ifBlank { "Suporte Nout" })
             .apply { if(p.image.isNotBlank()) setImage(p.image); if(p.thumbnail.isNotBlank()) setThumbnail(p.thumbnail) }.build()
     ).setActionRow(buildList {
-        add(Button.secondary("knt:open:${p.id}",p.button).withDisabled(!p.enabled))
-        if (p.shopUrl.isNotEmpty()) add(Button.link(p.shopUrl, p.shopLabel))
+        val open = Button.secondary("knt:open:${p.id}",p.button).withDisabled(!p.enabled)
+        add(CategoryEmoji.parse(p.openEmoji)?.let(open::withEmoji) ?: open)
+        if (p.shopUrl.isNotEmpty()) {
+            val shop = Button.link(p.shopUrl, p.shopLabel)
+            add(CategoryEmoji.parse(p.shopEmoji)?.let(shop::withEmoji) ?: shop)
+        }
     }).build()
     private fun refreshPanel(p: TicketPanel) {
         if(p.channel==null||p.message==null) return
@@ -462,3 +468,4 @@ class TicketSystem(private val plugin: RobotContext) : ListenerAdapter() {
         val botPermissions=arrayOf(Permission.VIEW_CHANNEL,Permission.MANAGE_CHANNEL,Permission.MANAGE_PERMISSIONS,Permission.MESSAGE_SEND,Permission.MESSAGE_HISTORY,Permission.MESSAGE_ATTACH_FILES,Permission.MESSAGE_EMBED_LINKS)
     }
 }
+

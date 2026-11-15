@@ -18,6 +18,8 @@ class TicketStorage(private val connect: () -> Connection) {
         ).forEach { c.exec("$it ENGINE=InnoDB DEFAULT CHARSET=utf8mb4") }
         c.ensureColumn("kn_dc_ticket_categories", "emoji", "VARCHAR(100) NOT NULL DEFAULT ''")
         c.ensureColumn("kn_dc_ticket_panels", "shop_url", "VARCHAR(512) NOT NULL DEFAULT ''")
+        c.ensureColumn("kn_dc_ticket_panels", "open_emoji", "VARCHAR(100) NOT NULL DEFAULT ''")
+        c.ensureColumn("kn_dc_ticket_panels", "shop_emoji", "VARCHAR(100) NOT NULL DEFAULT ''")
         c.ensureColumn("kn_dc_ticket_panels", "shop_label", "VARCHAR(80) NOT NULL DEFAULT 'Loja do servidor'")
         try { c.exec("INSERT INTO kn_dc_ticket_lock (id) VALUES (1)") } catch (e: java.sql.SQLException) { if (e.sqlState !in listOf("23000", "23505")) throw e }
     }
@@ -41,8 +43,8 @@ class TicketStorage(private val connect: () -> Connection) {
         if (create) {
             check(c.rows("SELECT id FROM kn_dc_ticket_panels WHERE id=?", p.id) { it.getString(1) }.isEmpty()) { "Já existe um painel com esse nome." }
             check(c.rows("SELECT COUNT(*) FROM kn_dc_ticket_panels") { it.getInt(1) }.single() < 20) { "Limite de 20 painéis." }
-            c.exec("INSERT INTO kn_dc_ticket_panels (id,title,description,footer,color,button,image,thumbnail,logs,open_limit,cooldown,require_linked,enabled,site_url,shop_url,shop_label) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", p.id,p.title,p.description,p.footer,p.color,p.button,p.image,p.thumbnail,p.logs,p.limit,p.cooldown,p.requireLinked,p.enabled,p.site,p.shopUrl,p.shopLabel)
-        } else check(c.exec("UPDATE kn_dc_ticket_panels SET title=?,description=?,footer=?,color=?,button=?,image=?,thumbnail=?,logs=?,open_limit=?,cooldown=?,require_linked=?,enabled=?,site_url=?,shop_url=?,shop_label=? WHERE id=?", p.title,p.description,p.footer,p.color,p.button,p.image,p.thumbnail,p.logs,p.limit,p.cooldown,p.requireLinked,p.enabled,p.site,p.shopUrl,p.shopLabel,p.id) == 1) { "Painel não encontrado." }
+            c.exec("INSERT INTO kn_dc_ticket_panels (id,title,description,footer,color,button,image,thumbnail,logs,open_limit,cooldown,require_linked,enabled,site_url,shop_url,shop_label,open_emoji,shop_emoji) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", p.id,p.title,p.description,p.footer,p.color,p.button,p.image,p.thumbnail,p.logs,p.limit,p.cooldown,p.requireLinked,p.enabled,p.site,p.shopUrl,p.shopLabel,p.openEmoji,p.shopEmoji)
+        } else check(c.exec("UPDATE kn_dc_ticket_panels SET title=?,description=?,footer=?,color=?,button=?,image=?,thumbnail=?,logs=?,open_limit=?,cooldown=?,require_linked=?,enabled=?,site_url=?,shop_url=?,shop_label=?,open_emoji=?,shop_emoji=? WHERE id=?", p.title,p.description,p.footer,p.color,p.button,p.image,p.thumbnail,p.logs,p.limit,p.cooldown,p.requireLinked,p.enabled,p.site,p.shopUrl,p.shopLabel,p.openEmoji,p.shopEmoji,p.id) == 1) { "Painel não encontrado." }
     }
     fun publication(panel: String, channel: String, message: String) { connect().use { it.exec("UPDATE kn_dc_ticket_panels SET channel_id=?,message_id=? WHERE id=?", channel,message,panel) } }
     fun saveCategory(category: TicketCategory) = tx { c ->
@@ -124,9 +126,10 @@ class TicketStorage(private val connect: () -> Connection) {
     fun pending(): List<Ticket> = connect().use { it.rows("SELECT * FROM kn_dc_tickets WHERE state IN ('creating','closing','reopening','deleting') ORDER BY id LIMIT 20",read=::ticket) }
     fun counts(): List<String> = connect().use { it.rows("SELECT state,COUNT(*) FROM kn_dc_tickets GROUP BY state") { r -> "${r.getString(1)}: ${r.getInt(2)}" } }
     private fun event(c: Connection,id: Long,actor: String,action: String,detail: String) { c.exec("INSERT INTO kn_dc_ticket_events (ticket_id,actor,action,detail) VALUES (?,?,?,?)",id,actor,action,detail.take(1000)) }
-    private fun panel(r: ResultSet) = TicketPanel(r.getString("id"),r.getString("title"),r.getString("description"),r.getString("footer"),r.getInt("color"),r.getString("button"),r.getString("image"),r.getString("thumbnail"),r.getString("logs"),r.getInt("open_limit"),r.getInt("cooldown"),r.getBoolean("require_linked"),r.getBoolean("enabled"),r.getString("channel_id"),r.getString("message_id"),r.getString("site_url"),r.getString("shop_url"),r.getString("shop_label"))
+    private fun panel(r: ResultSet) = TicketPanel(r.getString("id"),r.getString("title"),r.getString("description"),r.getString("footer"),r.getInt("color"),r.getString("button"),r.getString("image"),r.getString("thumbnail"),r.getString("logs"),r.getInt("open_limit"),r.getInt("cooldown"),r.getBoolean("require_linked"),r.getBoolean("enabled"),r.getString("channel_id"),r.getString("message_id"),r.getString("site_url"),r.getString("shop_url"),r.getString("shop_label"),r.getString("open_emoji"),r.getString("shop_emoji"))
     private fun ticket(r: ResultSet) = Ticket(r.getLong("id"),r.getString("request_id"),r.getString("panel_id"),r.getString("category_key"),r.getString("owner_id"),r.getString("subject"),r.getString("body"),r.getString("nickname"),split(r.getString("staff_roles")),r.getString("logs_id"),r.getString("channel_id"),r.getString("state"),r.getString("assignee"),r.getString("reason"),r.getString("actor"),r.getString("log_message"),r.getTimestamp("created_at").toInstant(),r.getTimestamp("updated_at").toInstant(),r.getString("site_url"))
     private fun split(value: String): Set<String> = value.split(',').filter { it.isNotBlank() }.toSet()
 }
 private fun Connection.exec(sql: String,vararg args: Any?): Int = prepareStatement(sql).use { s -> args.forEachIndexed { i,v -> s.setObject(i+1,v) }; s.executeUpdate() }
 private fun <T> Connection.rows(sql: String,vararg args: Any?,read: (ResultSet)->T): List<T> = prepareStatement(sql).use { s -> args.forEachIndexed { i,v -> s.setObject(i+1,v) }; s.executeQuery().use { r -> buildList { while(r.next()) add(read(r)) } } }
+
