@@ -1,0 +1,23 @@
+.gradle/
+.kotlin/
+build/
+config.properties
+!src/main/resources/config.properties
+
+# Local configuration and generated files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.log
+.runlogs/
+node_modules/
+dist/
+build/
+.gradle/
+.gradle-local/
+.kotlin/
+output/
+SERVER/
