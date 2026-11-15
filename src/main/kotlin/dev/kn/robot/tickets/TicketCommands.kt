@@ -20,7 +20,7 @@ object TicketCommands {
                 text("titulo","Título do painel",false,256),text("descricao","Descrição; use \\n para quebra de linha",false,4000),
                 text("cor","Cor hexadecimal, exemplo #68F4E2",false,7),text("botao","Texto do botão de abertura",false,80),
                 text("rodape","Rodapé do painel",false,1000),text("imagem","URL HTTPS da imagem ou remover",false,1000),text("miniatura","URL HTTPS da miniatura ou remover",false,1000),
-                text("loja","URL HTTPS da loja ou remover",false,512),text("botao-loja","Texto do botão da loja",false,80)),
+                text("loja","URL HTTPS da loja ou remover",false,512),text("botao-loja","Texto do botão da loja",false,80),text("emoji-ticket","Emoji do botão de ticket ou remover",false,100),text("emoji-loja","Emoji do botão da loja ou remover",false,100)),
             SubcommandData("configurar","Defina logs, site, limites e requisitos").addOptions(panel(),
                 channel("logs","Canal privado que receberá os históricos",ChannelType.TEXT,false),text("site","Origem do site, exemplo https://nout.com",false,500),
                 OptionData(OptionType.INTEGER,"limite","Tickets simultâneos por pessoa neste painel (1–5)",false).setRequiredRange(1,5),
@@ -55,3 +55,4 @@ object TicketCommands {
             SubcommandData("excluir","Exclua o canal fechado após confirmar; mantém o histórico")
         )
 }
+
